@@ -34,6 +34,8 @@ npm start            # ng serve on http://localhost:4200
 
 `proxy.conf.json` forwards `/api/*` to `http://localhost:8080`, so the browser only talks to one origin. There is no CORS setup, and the backend address never appears in the frontend code.
 
+**Runtime configuration (ADR-050):** before starting, the app reads `/config.json` (`public/config.json` in development: `{ "apiBaseUrl": "/api/v1" }`). One build therefore runs anywhere. The nginx image generates the file from `DOCULENS_API_BASE_URL`, and on AWS the CDK stack writes it. A missing or invalid file falls back to the same-origin `/api/v1`.
+
 On Windows PowerShell, if `npm` is blocked ("running scripts is disabled"), use `npm.cmd`, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
 **Whole app in Docker:** from `../doculens-backend`, run `docker compose --profile app up -d --build` and open http://localhost:8088. See `../shared-spec/DEPLOYMENT.md`.
@@ -50,7 +52,9 @@ npm run e2e:stack                # end-to-end test against a running stack (see 
 ## Docker image
 `Dockerfile` builds the production bundle and serves it with unprivileged nginx (`nginx/default.conf.template`).
 - **Routing:** nginx proxies `/api/*` to `DOCULENS_BACKEND_ORIGIN` (default `http://backend:8080`), with response buffering off for streamed answers and request buffering off for large uploads. Other paths fall back to `index.html`.
-- **Headers:** it sends a Content-Security-Policy (`script-src 'self'`) and the other headers in `nginx/security-headers.conf`. That's why the production build turns off Angular's inline critical CSS: it would add an inline script.
+- **Headers:** it sends a Content-Security-Policy (`script-src 'self'`) and the other headers in `nginx/security-headers.inc.template`. That's why the production build turns off Angular's inline critical CSS: it would add an inline script.
+- **Variables:** `DOCULENS_BACKEND_ORIGIN` (proxy target, default `http://backend:8080`), `DOCULENS_API_BASE_URL` (`/config.json`, default `/api/v1`), `DOCULENS_CSP_CONNECT_SRC` (extra API origins for the CSP; only for an API on another origin).
+- **On AWS** the same build is served from S3 through CloudFront (`../doculens-infra`), with the same CSP from a CloudFront response headers policy.
 - **Health check:** `GET /healthz`.
 
 ## End-to-end test (`e2e/`)

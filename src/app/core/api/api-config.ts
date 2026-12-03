@@ -1,9 +1,10 @@
 import { InjectionToken } from '@angular/core';
 
 /**
- * Base path of the DocuLens API. The frontend is always served from the same origin as the API
- * (dev: proxy.conf.json forwards /api to the backend; production: path routing), so this is a relative path and no
- * secrets, hosts or keys live in the frontend (ARCHITECTURE.md section 1).
+ * Base URL of the DocuLens API. Provided at start-up from `/config.json` (`main.ts`, ADR-050); the factory default,
+ * `/api/v1` on the same origin, applies to tests and when the file is missing. Same origin is the recommended setup
+ * (dev: proxy.conf.json; Docker: nginx; AWS: a CloudFront `/api/*` behavior), so no hosts, keys or secrets are compiled
+ * into the frontend.
  */
 export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', {
   providedIn: 'root',

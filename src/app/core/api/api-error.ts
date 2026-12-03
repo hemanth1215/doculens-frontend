@@ -63,6 +63,8 @@ export function friendlyMessage(code: ErrorCode | 'NETWORK_ERROR', detail?: stri
       return detail ?? 'This item does not exist or you do not have access to it.';
     case 'RATE_LIMITED':
       return 'Too many requests. Please wait a moment and try again.';
+    case 'STORAGE_UNAVAILABLE':
+      return 'Your file could not be stored right now. Please try again in a moment.';
     case 'AI_PROVIDER_UNAVAILABLE':
       return detail ?? 'The AI service is unavailable right now. Please try again.';
     case 'INTERNAL_ERROR':

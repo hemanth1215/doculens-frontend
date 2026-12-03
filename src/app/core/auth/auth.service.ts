@@ -13,7 +13,13 @@ interface Session {
 
 export type SignOutReason = 'signed-out' | 'expired';
 
-/** Required on the cookie-authenticated endpoints (refresh, logout): a CSRF defence, see ADR-045. */
+/**
+ * Login, refresh and logout send `withCredentials`, so the refresh cookie also works when the API is on another
+ * origin of the same site (e.g. app.example.com and api.example.com). It changes nothing for the default same-origin
+ * setup.
+ *
+ * The header is required on the cookie-authenticated endpoints (refresh, logout): a CSRF defence, see ADR-045.
+ */
 const CLIENT_HEADERS = new HttpHeaders({ 'X-DocuLens-Client': 'web' });
 /** Web Locks name: tabs of this browser share the refresh cookie, so they take turns refreshing. */
 const REFRESH_LOCK = 'doculens-auth-refresh';
@@ -82,12 +88,14 @@ export class AuthService {
   }
 
   login(credentials: LoginRequest): Observable<UserResponse> {
-    return this.http.post<TokenResponse>(`${this.apiBase}/auth/login`, credentials).pipe(
-      map((response) => {
-        this.startSession(response);
-        return response.user;
-      }),
-    );
+    return this.http
+      .post<TokenResponse>(`${this.apiBase}/auth/login`, credentials, { withCredentials: true })
+      .pipe(
+        map((response) => {
+          this.startSession(response);
+          return response.user;
+        }),
+      );
   }
 
   /** Registers, then signs in with the same credentials (the contract's register returns no token). */
@@ -101,7 +109,10 @@ export class AuthService {
   async logout(): Promise<void> {
     try {
       await firstValueFrom(
-        this.http.post<void>(`${this.apiBase}/auth/logout`, null, { headers: CLIENT_HEADERS }),
+        this.http.post<void>(`${this.apiBase}/auth/logout`, null, {
+          headers: CLIENT_HEADERS,
+          withCredentials: true,
+        }),
       );
     } catch {
       // Sign out locally anyway; the session still expires on the server.
@@ -114,7 +125,9 @@ export class AuthService {
    * say so; in that case the user stays signed in.
    */
   async logoutEverywhere(): Promise<void> {
-    await firstValueFrom(this.http.post<void>(`${this.apiBase}/auth/logout-all`, null));
+    await firstValueFrom(
+      this.http.post<void>(`${this.apiBase}/auth/logout-all`, null, { withCredentials: true }),
+    );
     this.endSession('signed-out');
   }
 
@@ -130,6 +143,7 @@ export class AuthService {
       const response = await firstValueFrom(
         this.http.post<TokenResponse>(`${this.apiBase}/auth/refresh`, null, {
           headers: CLIENT_HEADERS,
+          withCredentials: true,
         }),
       );
       this.startSession(response);

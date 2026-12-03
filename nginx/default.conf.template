@@ -19,6 +19,14 @@ server {
         return 200 "ok\n";
     }
 
+    # Runtime configuration for the SPA (ADR-050), generated from DOCULENS_API_BASE_URL. Never cached.
+    location = /config.json {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-store" always;
+        default_type application/json;
+        return 200 '{"apiBaseUrl":"${DOCULENS_API_BASE_URL}"}';
+    }
+
     location /api/ {
         proxy_pass $doculens_backend;
         proxy_http_version 1.1;
@@ -39,14 +47,14 @@ server {
 
     # Hashed build output never changes: cache for a year.
     location ~* \.(?:js|css|woff2?)$ {
-        include /etc/nginx/snippets/security-headers.conf;
+        include /etc/nginx/conf.d/security-headers.inc;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         try_files $uri =404;
     }
 
     # SPA routes fall back to index.html, which is never cached so new deployments are picked up.
     location / {
-        include /etc/nginx/snippets/security-headers.conf;
+        include /etc/nginx/conf.d/security-headers.inc;
         add_header Cache-Control "no-cache" always;
         try_files $uri $uri/ /index.html;
     }

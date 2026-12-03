@@ -88,6 +88,7 @@ describe('AuthService', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.headers.get('X-DocuLens-Client')).toBe('web');
     expect(request.request.headers.has('Authorization')).toBe(false);
+    expect(request.request.withCredentials).toBe(true); // the cookie also works cross-origin
     request.flush(TOKEN);
     await restored;
 
